@@ -39,7 +39,7 @@ class NotesPanel(Gtk.Revealer):
         close_btn = Gtk.Button.new_from_icon_name("window-close-symbolic")
         close_btn.add_css_class("flat")
         close_btn.set_tooltip_text("Close Notes")
-        close_btn.connect("clicked", lambda _btn: self.set_reveal_child(False))
+        close_btn.connect("clicked", self._close_notes)
         header.append(close_btn)
 
         container.append(header)
@@ -63,6 +63,10 @@ class NotesPanel(Gtk.Revealer):
     def toggle(self):
         self.set_reveal_child(not self.get_reveal_child())
 
+    def _close_notes(self, button):
+        del button
+        self.set_reveal_child(False)
+
     def load(self):
         try:
             with open(self.file_path, "r", encoding="utf-8") as f:
@@ -72,7 +76,8 @@ class NotesPanel(Gtk.Revealer):
         except OSError as e:
             print(f"Failed to load notes: {e}")
 
-    def _on_buffer_changed(self, _buffer):
+    def _on_buffer_changed(self, buffer):
+        del buffer
         if self._save_timer_id is not None:
             GLib.source_remove(self._save_timer_id)
         self._save_timer_id = GLib.timeout_add(300, self._flush_to_disk)

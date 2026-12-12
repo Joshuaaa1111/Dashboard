@@ -6,8 +6,14 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib
 
+from pathlib import Path
+
 from notes_panel import NotesPanel
-from pages import DashboardPage, InfoPage
+
+from pages.dashboard_page import DashboardPage
+from pages.info_page import InfoPage
+from pages.settings_page import SettingsPage
+from pages.usage_page import UsagePage
 
 APP_ID = "com.joshua.dashboard"
 
@@ -20,7 +26,18 @@ class MainWindow(Adw.ApplicationWindow):
         self.set_title("Dashboard")
         self.set_default_size(1100, 650)
 
+        # static css
         self._load_custom_css()
+
+        # dynamic css
+        self.dynamic_css_provider = Gtk.CssProvider()
+        display = self.get_display()
+        if display:
+            Gtk.StyleContext.add_provider_for_display(
+                display,
+                self.dynamic_css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+            )
 
         notes_path = os.path.join(
             GLib.get_user_config_dir(),
@@ -35,6 +52,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._setup_pages()
         self._setup_sidebar()
+        self._apply_dynamic_css(self.settings_page.settings["aesthetic"])
 
     def _load_custom_css(self):
         css_path = os.path.join(
@@ -56,14 +74,55 @@ class MainWindow(Adw.ApplicationWindow):
             )
             print(f"Loaded custom CSS from: {css_path}")
 
+    def _apply_dynamic_css(self, aesthetic: dict):
+        theme_color = aesthetic.get("theme_color", "#3584e4")
+        bg_path = aesthetic.get("background_image", "")
+
+        if bg_path and os.path.exists(bg_path):
+            bg_uri = Path(bg_path).as_uri()
+            bg_css = f"""
+                toolbarview scrolledwindow viewport {{
+                    background-image: url("{bg_uri}");
+                    background-size: cover;
+                    background-position: center;
+                    background-repeat: no-repeat;
+                }}
+            """
+        else:
+            bg_css = """
+                toolbarview scrolledwindow viewport {
+                    background-image: none;
+                }
+            """
+
+        css = f"""
+            @define-color theme_base {theme_color};
+            @define-color accent_bg_color @theme_base;
+            @define-color accent_color @theme_base;
+
+            :root {{
+                --muted-pink: @theme_base;
+                --card-background: alpha(@theme_base, 0.9);
+                --card-background-hover: alpha(shade(@theme_base, 0.92), 0.66);
+                --muted-pink-border: mix(@theme_base, #ffffff, 0.45);
+                --card-glow: alpha(mix(@theme_base, #ffffff, 0.25), 0.62);
+            }}
+
+            {bg_css}
+        """
+        self.dynamic_css_provider.load_from_string(css)
+
     def _setup_pages(self):
         self.view_stack = Adw.ViewStack()
         self.root_paned.set_end_child(self.view_stack)
         self.root_paned.set_resize_end_child(True)
         self.root_paned.set_shrink_end_child(True)
 
+        self.settings_page = SettingsPage(on_css_changed=self._apply_dynamic_css)
+
         self.pages = [
             ("dashboard", "Dashboard", DashboardPage()),
+            ("usage", "Usage", UsagePage()),
             (
                 "applications",
                 "Applications",
@@ -83,15 +142,13 @@ class MainWindow(Adw.ApplicationWindow):
             (
                 "settings",
                 "Settings",
-                InfoPage(
-                    "Preferences",
-                    "Customize app appearance and behavior.",
-                ),
+                SettingsPage(on_css_changed=self._load_custom_css),
             ),
         ]
 
-        for name, _title, page_widget in self.pages:
-            self.view_stack.add_named(page_widget, name)
+        for name, title, page_widget in self.pages:
+            stack_page = self.view_stack.add_named(page_widget, name)
+            stack_page.set_title(title)
 
     def _setup_sidebar(self):
         sidebar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -103,7 +160,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         notes_toggle_btn = Gtk.Button.new_from_icon_name("document-edit-symbolic")
         notes_toggle_btn.set_tooltip_text("Toggle Quick Notes")
-        notes_toggle_btn.connect("clicked", lambda _btn: self.notes_panel.toggle())
+        notes_toggle_btn.connect("clicked", self._toggle_notes)
         sidebar_header.pack_end(notes_toggle_btn)
 
         sidebar_box.append(sidebar_header)
@@ -123,8 +180,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.list_box.set_margin_end(12)
         self.list_box.set_selection_mode(Gtk.SelectionMode.SINGLE)
 
-        for _name, title, _widget in self.pages:
-            self.list_box.append(Adw.ActionRow(title=title))
+        for name, title, page_widget in self.pages:
+            row = Adw.ActionRow(title=title)
+            row.set_name(name)
+            row.set_tooltip_text(page_widget.__class__.__name__)
+            self.list_box.append(row)
 
         self.list_box.connect("row-selected", self._on_nav_row_selected)
         scrolled.set_child(self.list_box)
@@ -149,7 +209,12 @@ class MainWindow(Adw.ApplicationWindow):
         if first_row:
             self.list_box.select_row(first_row)
 
-    def _on_nav_row_selected(self, _list_box, row):
+    def _toggle_notes(self, button):
+        del button
+        self.notes_panel.toggle()
+
+    def _on_nav_row_selected(self, list_box, row):
+        del list_box
         if row is not None:
             idx = row.get_index()
             if 0 <= idx < len(self.pages):

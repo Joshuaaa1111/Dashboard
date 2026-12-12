@@ -1,35 +1,22 @@
-flowboxchild:hover,
-flowboxchild:selected:hover {
-    background-color: inherit;
-}
-
-button.card:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgb(255, 147, 147);
-}
-
 /* ==========================================================================
-   Muted Pink / Red Theme for Libadwaita GTK 4
+   Dynamic Theme for Libadwaita GTK 4
    ========================================================================== */
 
-/* Global Accent & Selection Adjustments */
 :root {
-    /* Define custom variables for the muted pink/red palette */
     --card-background: rgba(199, 81, 98, 0.9);
     --card-background-hover: rgba(184, 75, 92, 0.66);
     --muted-pink: #c75162;
     --muted-pink-border: rgb(255, 147, 147);
+    --card-glow: rgba(214, 124, 135, 0.616);
 }
 
-*{
+* {
     font-family: 'JetBrainsMono Nerd Font';
 }
 
-toolbarview scrolledwindow viewport {
-    background-image: url("/home/joshua/Pictures/city.jpg");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+flowboxchild:hover,
+flowboxchild:selected:hover {
+    background-color: inherit;
 }
 
 /* App Cards (Dashboard Launcher Buttons) */
@@ -37,17 +24,16 @@ button.card {
     background-color: var(--card-background);
     backdrop-filter: blur(3px);
     border-radius: 18px;
-    border: 2px solid rgba(255, 255, 255, 0.5);
+    /*border: 2px solid rgba(255, 255, 255, 0.5);*/
+    border: transparent 2px solid;
     transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 button.card:hover {
     background-color: var(--card-background-hover);
     border-color: var(--muted-pink-border);
-    /*border-width: 3px;*/
     backdrop-filter: blur(8px);
-
-    box-shadow: 0 0 15px rgba(214, 124, 135, 0.616);
+    box-shadow: 0 0 15px var(--card-glow);
 }
 
 /* Sidebar Navigation List Rows */
@@ -73,9 +59,8 @@ button.card:hover {
 
 /* Scrollbars & Paned Splitter Handles */
 paned > separator {
-    background: rgba(255, 255, 255, 0.08);
-    transition: background 150ms ease;
     background-color: transparent;
+    transition: background 150ms ease;
 }
 
 paned > separator:hover {

@@ -9,7 +9,7 @@ DB_PATH = DB_DIR / "dashboard.db"
 def get_connection(readonly: bool = False):
     """Ensures the directory exists, then connects to the database."""
     DB_DIR.mkdir(parents=True, exist_ok=True)
-    
+
     if readonly:
         conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     else:
@@ -26,7 +26,7 @@ def init_db():
     """Initializes the database and creates tables."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        
+
         # Apps Table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS apps (
@@ -49,11 +49,28 @@ def init_db():
                 FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE
             )
         """)
+
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS open_intervals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                app_id INTEGER NOT NULL,
+                day TEXT NOT NULL,
+                start_ts REAL NOT NULL,
+                end_ts REAL NOT NULL,
+                FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE
+            )
+        """)
         cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_intervals_day_start 
+            CREATE INDEX IF NOT EXISTS idx_open_intervals_day_start
+            ON open_intervals(day, start_ts)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_intervals_day_start
             ON intervals(day, start_ts)
         """)
-        
+
         # Diary Table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS diary_logs (

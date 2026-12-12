@@ -83,10 +83,11 @@ class DashboardPage(Adw.Bin):
                 icon_name=app_info.get("icon"),
                 icon_path=app_info.get("icon_path"),
             )
-            card.connect(
-                "clicked",
-                lambda _btn, cmd=app_info["cmd"]: self._launch_app(cmd),
-            )
+            def launch_app(button, cmd=app_info["cmd"]):
+                del button
+                self._launch_app(cmd)
+
+            card.connect("clicked", launch_app)
             flow_box.append(card)
 
         self.set_child(toolbar_view)
