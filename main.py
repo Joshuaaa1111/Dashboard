@@ -12,6 +12,7 @@ from notes_panel import NotesPanel
 
 from pages.dashboard_page import DashboardPage
 from pages.info_page import InfoPage
+from pages.routine_page import RoutinePage
 from pages.settings_page import SettingsPage
 from pages.usage_page import UsagePage
 
@@ -122,23 +123,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         self.pages = [
             ("dashboard", "Dashboard", DashboardPage()),
+            ("routine", "Routine", RoutinePage()),
             ("usage", "Usage", UsagePage()),
-            (
-                "applications",
-                "Applications",
-                InfoPage(
-                    "Applications Management",
-                    "Manage installed apps and shortcuts here.",
-                ),
-            ),
-            (
-                "stats",
-                "System Stats",
-                InfoPage(
-                    "System Statistics",
-                    "CPU, Memory, and Disk usage monitors will go here.",
-                ),
-            ),
             (
                 "settings",
                 "Settings",
